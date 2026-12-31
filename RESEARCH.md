@@ -100,3 +100,27 @@ The choice rests only on the evidence above.
 - Spotter signals, scouting on foot, and setting up on the driver's side:
   [Camping World](https://blog.campingworld.com/learn-to-rv/tips-for-backing-your-towable-rv-into-your-campsite/).
 - "Put your hand at 6 o'clock and move it the way you want the trailer to go": Good Sam and iBoats threads above.
+
+## Does the live game answer each complaint?
+
+Checked 2026-12-31 against the live site, one complaint at a time.
+
+| Complaint | Answer | Why |
+|---|---|---|
+| Never taught alley docking, only vague hand signals (2026) | Solved, for practice | Alley dock job with a path, a wheel mark, a captioned demo and a spotter who gives plain directions |
+| Failed on the alley dock, videos didn't help (2022) | Partly | Unlimited alley docks. It cannot match the exact lane, truck or scoring of a given test |
+| Failed twice, ready to quit (2018) | Partly | Same, and pull-ups are treated as normal, not as failure |
+| Paid for 20 hours, drove 10, still can't dock or parallel (2014) | Partly | Both maneuvers are here without a clock. The wheel mark does not work for parallel, only the demo and the path do |
+| No tractor-trailer to practice with (2019) | Solved | Opens from a link with a 28-foot and a 53-foot trailer |
+| Embarrassed, avoids campgrounds (2021) | Partly | Tight sites with neighbors watching, and your own site by measurement. It cannot promise calm on the day |
+| Cockeyed at the ramp, told to learn mirrors (2015) | Partly | Three ramp jobs and working mirrors. The ramp is flat: no slope, no wet concrete |
+| Little backing time, no trailer experience (2024) | Solved, for practice | Starts from a small trailer and an empty lot |
+| Had to back a U-Haul through a narrow complex within the hour (2026) | Solved | Your Spot takes width, angle and road room. First backing within seconds of opening |
+| Couldn't figure out the physics (2025) | Solved | Fold gauge with the no-return mark, wheel mark, captions that say why |
+| Competitor complaints: paid levels, ads, no landscape, no arrow keys, no demo, confusing parking color | Solved | None of these apply: free, no ads, both orientations, remappable keys, "Show me", striped spot |
+
+"Solved" means the game does the thing they said was missing. It does not mean proven to improve real driving.
+
+## Launch rules checked
+
+See LAUNCH.md for each community's rules and links.

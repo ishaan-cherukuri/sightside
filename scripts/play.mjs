@@ -11,9 +11,9 @@ const open = async (vp, q = '', extra = {}) => {
 }
 const D = { width: 1280, height: 800 }, P = { width: 390, height: 844 }, touch = { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }
 
-async function jobsIn(half) {
+async function jobsIn(q) {
   const p = await open(D)
-  const all = await p.evaluate(() => window.__s.LEVELS.map(l => l.id)), ids = half ? all.slice(13) : all.slice(0, 13)
+  const all = await p.evaluate(() => window.__s.LEVELS.map(l => l.id)), ids = all.slice(q * 7, q * 7 + 7)
   for (const id of ids) {
     await p.evaluate(i => { window.__s.start(i) }, id)
     const done = await p.evaluate(() => window.__s.auto())
@@ -22,14 +22,14 @@ async function jobsIn(half) {
     if (!done || n < 3) ok(false, `${id}: done ${done}, stamps ${n}`)
   }
   const s = await p.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage)[0])))
-  ok(Object.keys(s.stamps).length === ids.length, `jobs ${half * 13 + 1} to ${half * 13 + 13} finish through the interface and save`)
-  if (!half) return
+  ok(Object.keys(s.stamps).length === ids.length, `jobs ${q * 7 + 1} to ${q * 7 + ids.length} finish through the interface and save`)
+  if (q < 3) return
   await p.click('[data-x=next]'); ok(await p.getByText('Good night, driver').isVisible(), 'ending appears after the last job')
   await p.screenshot({ path: 'shots/ending.png' })
   await p.click('[data-x=jobs]'); await p.screenshot({ path: 'shots/jobs.png' })
-  await p.reload(); await p.waitForTimeout(500); await p.click('[data-x=jobs]'); ok(await p.locator('.marks .on').count() > 38, 'stamps survive a reload')
+  await p.reload(); await p.waitForTimeout(500); await p.click('[data-x=jobs]'); ok(await p.locator('.marks .on').count() === 20, 'stamps survive a reload')
 }
-const firstHalf = () => jobsIn(0), secondHalf = () => jobsIn(1)
+const jobs1 = () => jobsIn(0), jobs2 = () => jobsIn(1), jobs3 = () => jobsIn(2), jobs4 = () => jobsIn(3)
 async function firstRun() { // a stranger with a keyboard
   const p = await open(D), t = Date.now()
   await p.click('.go.big'); await p.waitForTimeout(150); await p.keyboard.down('ArrowDown'); await p.waitForTimeout(700)
@@ -81,5 +81,5 @@ async function settings() {
   await p.keyboard.press('Escape'); await p.keyboard.press('v'); await p.waitForTimeout(600); await p.keyboard.press('l'); await p.waitForTimeout(900); await p.screenshot({ path: 'shots/look.png' })
   ok(await p.evaluate(() => window.__s.ses.looks === 1 && window.__s.world.view === 'look'), 'getting out to look works from the cab')
 }
-await Promise.all([firstHalf, secondHalf, firstRun, phone, ownSpot, settings].filter(f => !only || only.includes(f.name)).map(f => f().catch(e => ok(false, `${f.name}: ${e.message.slice(0, 300)}`))))
+await Promise.all([jobs1, jobs2, jobs3, jobs4, firstRun, phone, ownSpot, settings].filter(f => !only || only.includes(f.name)).map(f => f().catch(e => ok(false, `${f.name}: ${e.message.slice(0, 300)}`))))
 await b.close(); console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0)

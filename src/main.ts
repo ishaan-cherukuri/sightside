@@ -191,7 +191,7 @@ function start(l: Level) {
   lastP = ses.p; world.pose(ses.p, ses.rig, 0)
   audio.place(l.area); zone(); tools()
   const first = l.id === LEVELS[0].id && !save.stamps[l.id]
-  if (first) say(startLine()); else say(l.custom ? esc(l.say) : `<b>Odell:</b> ${esc(l.say)}`, false, 9)
+  if (first) say(startLine()); else say(l.custom ? esc(l.say) : `<b>Odell:</b> ${esc(l.say)}`, false, path ? 5 : 9)
   history.replaceState(null, '', l.custom ? `?spot=${encodeOwn(ownNow)}` : `?job=${l.id}`)
   el.wheel.focus({ preventScroll: true })
 }
@@ -216,7 +216,7 @@ function coach() {
   if (path && level.whole) { say(moved && ses.time < 25 ? 'The whole rig has to fit, so there is no wheel mark here. <b>Show me</b> drives it once.' : ''); return }
   if (path) {
     const e = aim - ses.p.d, way = e > 0 ? 'right' : 'left'
-    if (hint === 'stop') say(gear > 0 ? 'Keep going forward. Steer to the white mark.' : 'Getting away from you. <b>Go forward</b> and try again. No penalty.')
+    if (hint === 'stop') say(gear > 0 ? `Keep going forward${Math.abs(e) > 0.09 ? `, steering <b>${e > 0 ? 'left' : 'right'}</b>` : ''}.` : 'Getting away from you. <b>Go forward</b> and try again. No penalty.')
     else if (gear > 0) say('Enough room. <b>Reverse</b> again.')
     else say(Math.abs(e) > 0.09 ? `Bottom of the wheel <b>${way}</b>, to the white mark.` : Math.abs(ses.p.d) > 0.12 ? 'Good. Hold it there.' : 'Good. Straight back.')
   } else if (sayUntil || el.say.textContent?.startsWith('That\'s in')) say('')
