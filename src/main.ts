@@ -210,6 +210,7 @@ function coach() {
   if (ses.lined.in && ses.lined.angle < ((level.tol ?? 5) * Math.PI) / 180) { say('That\'s in. <b>Let go</b> to set the brake.'); return }
   if (sayUntil && performance.now() < sayUntil) return
   if (!moved) { if (sayUntil) say(`<b>Try this:</b> ${esc(level.tip)}`); sayUntil = 0; return }
+  if (path && level.whole) { say(moved && ses.time < 25 ? 'The whole rig has to fit, so there is no wheel mark here. <b>Show me</b> drives it once.' : ''); return }
   if (path) {
     const e = aim - ses.p.d, way = e > 0 ? 'right' : 'left'
     if (hint === 'stop') say(gear > 0 ? 'Keep going forward. Steer to the white mark.' : 'Getting away from you. <b>Go forward</b> and try again. No penalty.')
@@ -255,7 +256,7 @@ function frameHud(now: number) {
   put(el.f, `${Math.round((Math.abs(ses.fold) * 180) / Math.PI)}°`); put(el.t, String(ses.touches)); put(el.p, `${ses.pulls}/${level.pulls}`)
   if (now - hintAt > 100) {
     hintAt = now; hint = ses.hint(); aim = ses.mark(hint === 'stop' ? 1 : gear)
-    el.mark.style.transform = `rotate(${(-aim / ses.rig.maxSteer) * TURNS}deg)`; el.mark.style.opacity = path && !ses.done ? '1' : '0'
+    el.mark.style.transform = `rotate(${(-aim / ses.rig.maxSteer) * TURNS}deg)`; el.mark.style.opacity = path && !level.whole && !ses.done ? '1' : '0'
     if (level.spotter && moved && !ses.done) { const [t, a] = HAND[hint]; el.hand.hidden = false; el.hand.classList.toggle('stop', hint === 'stop'); const s = `${arrow(a)}Dee: ${t}`; if (el.hand.dataset.k !== hint) { el.hand.dataset.k = hint; el.hand.innerHTML = s } } else el.hand.hidden = true
     coach()
     if (level.honk && moved && !ses.done && ses.time > 12 + horn * 17 && horn < 3) { audio.sfx('horn'); if (set.captions) say(HONKS[horn], false, 4); horn++ }
@@ -305,7 +306,7 @@ function dialog(html: string, onclose: () => void): HTMLDialogElement {
   document.body.append(d); letGo()
   d.addEventListener('cancel', e => { e.preventDefault(); if (!listen) { d.remove(); onclose() } })
   d.addEventListener('click', e => { if ((e.target as HTMLElement).closest('button')) audio.sfx('click') })
-  d.showModal(); ($('.go', d) ?? $('button', d))?.focus(); return d
+  d.showModal(); ($('.go', d) ?? $('button', d))?.focus({ preventScroll: true }); d.scrollTop = 0; return d
 }
 const on = (r: ParentNode, q: string, f: (e: Event) => void) => r.querySelectorAll<HTMLElement>(q).forEach(b => (b.onclick = f))
 function pause() {

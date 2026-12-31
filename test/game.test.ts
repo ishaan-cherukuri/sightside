@@ -118,7 +118,7 @@ describe('your own spot', () => {
 })
 
 describe('a beginner who only follows the wheel mark, half a second late, with keys', () => {
-  for (const id of ['straight-back', 'over-one', 'the-corner', 'folded', 'site-4', 'empty-ramp', 'range-straight', 'range-alley', 'door-3'])
+  for (const id of ['straight-back', 'over-one', 'the-corner', 'folded', 'site-4', 'empty-ramp', 'range-straight', 'range-alley', 'door-3', 'door-14', 'forklift-shift', 'last-load'])
     test(`parks ${id}`, () => {
       const s = new Session(LEVELS.find(l => l.id === id)!, 0.65), q: [boolean, number][] = []
       for (let i = 0; i < 100 * 60 && !s.done; i++) {

@@ -112,6 +112,7 @@ export class Session {
     this.v = 0
     if (this.cool > 0) { this.cool = Math.max(this.cool, 0.25); return }
     this.cool = 0.8
+    if (e.k === 'bump') this.bumps++
     if (e.k === 'bump' && hard) this.touches++
     this.events.push(e)
   }
@@ -166,11 +167,13 @@ export class Session {
   /** Past saving in reverse. Stays true until there is room to try again. */
   retry(): boolean {
     const g = this.guide(), len = this.rig.len
-    if (this.stuckFold || (g.off > 1.2 && g.left < len * 1.5) || (g.left < 0.3 && !this.lined.in)) this.again = true
+    if (this.bumps > this.seen || this.stuckFold || (g.off > 1.2 && g.left < len * 1.5) || (g.left < 0.3 && !this.lined.in && (g.off > 0.4 || Math.abs(this.lined.angle) > 0.15))) { this.again = true; this.seen = this.bumps }
     else if (this.again && Math.abs(this.fold) < 0.2 && g.left > len * 2 + 2 && g.off < 1.5) this.again = false
     return this.again
   }
   private again = false
+  private seen = 0
+  private bumps = 0
   private wayOut?: Pt[]
   /** The planned way in, reversed: a line to pull forward along. */
   get way(): Pt[] { return (this.wayOut ??= plan(this.level).demo.filter((_, i) => i % 12 === 0).map((p): Pt => [p.x, p.y]).reverse()) }
@@ -194,7 +197,7 @@ export class Session {
     if (this.touches && this.maxFold > noReturn(this.rig) * 0.95) return 'You kept backing after the rig had folded too far. Next time, pull forward as soon as the gauge nears the mark.'
     if (this.touches) return 'Something got touched. Stop earlier and get out for a look. Looking costs nothing until you run out.'
     if (this.pulls > this.level.pulls) return 'Good, patient work. To use fewer pull-ups, start the bend earlier and make it smaller.'
-    if (this.swaps > 14 + this.time / 12) return 'Lots of sawing at the wheel. Turn, wait a second for the trailer to answer, then turn again.'
+    if (this.pulls && this.swaps > 14 + this.time / 12) return 'Lots of sawing at the wheel. Turn, wait a second for the trailer to answer, then turn again.'
     if (deg > 55) return 'That was a deep fold. A wider, earlier bend gives you more time to correct.'
     if (!this.cabOnly) return 'Clean. Now try it from the cab with only the mirrors.'
     return 'Nothing to fix. Do it again next week so your hands remember.'
