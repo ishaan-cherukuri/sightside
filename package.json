@@ -8,7 +8,7 @@
     "lint": "tsc --noEmit",
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --port 4173"
+    "preview": "vite preview --port 4391 --strictPort"
   },
   "dependencies": {
     "@fontsource/barlow": "^6.0.2",
