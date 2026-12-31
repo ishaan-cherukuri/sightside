@@ -225,12 +225,12 @@ function events() {
   if (!ses) return
   for (const e of ses.events.splice(0)) {
     if (e.k === 'bump') { audio.sfx('bump'); world.bump(0.75); const n: Record<string, string> = { tree: 'a tree', camper: 'the camper', car: 'a parked car', pickup: 'a parked truck', van: 'the next trailer', wall: 'the wall', dock: 'the dock', table: 'the picnic table', fire: 'the fire ring', booth: 'the booth', pier: 'the dock', rock: 'the rock', fence: 'the fence', post: 'the post', speaker: 'a speaker post', crate: 'the crate' }; say(`Touched ${n[e.what ?? ''] ?? 'something'}. Pull forward and give it more room.`, true, 4) }
-    if (e.k === 'cone') { audio.sfx('cone'); world.bump(0.3); ses.coneDown.forEach((d, i) => d && world.knock(i, ses!.p)); say('Clipped a cone.', true, 1.2) }
+    if (e.k === 'cone') { audio.sfx('cone'); world.bump(0.3); ses.coneDown.forEach((d, i) => d && world.knock(i, ses!.p)); say('Clipped a cone.', true, path ? 0.7 : 1.5) }
     if (e.k === 'line') { audio.sfx('line'); say('Over the line. On a test that counts as an encroachment.', true, 3.5) }
     if (e.k === 'fold') { audio.sfx('fold'); world.bump(0.55); say('That\'s as far as it bends. <b>Go forward</b>.', true, 3) }
     if (e.k === 'wait') { audio.sfx('horn'); say('Someone\'s behind you. Hold there until they pass.', true, 3) }
     if (e.k === 'near') { audio.sfx('horn'); say('They stopped for you.', false, 2.5) }
-    if (e.k === 'pull') say(ses.pulls <= level.pulls ? `Pull-up ${ses.pulls} of ${level.pulls} free. That's what they're for.` : 'Another pull-up. Fine out here. Take what you need.', false, 3)
+    if (e.k === 'pull' && !path) say(ses.pulls <= level.pulls ? `Pull-up ${ses.pulls} of ${level.pulls} free. That's what they're for.` : 'Another pull-up. Fine out here. Take what you need.', false, 3)
     if (e.k === 'set') { audio.sfx('brake'); if (level.area === 'ramp') { audio.sfx('splash'); world.splash() } say(''); setTimeout(result, set.calm ? 350 : 900) }
   }
 }
@@ -243,7 +243,7 @@ function tick() {
   if (world.view === 'look') { if (gas) { world.view = over; audio.sfx('door'); tools() } gas = 0 }
   if (gas) gear = Math.sign(gas)
   const h = flip(), wheel = drag ? -drag.deg / TURNS : padWheel ?? (set.center && !turn ? 0 : null)
-  if (gas && !moved) { moved = true; if (!sayUntil) say(''); if (el.say.textContent?.startsWith('Hold')) sayUntil = 1 }
+  if (gas && !moved) { moved = true; if (path) sayUntil = Math.min(sayUntil, performance.now() + 900); if (!sayUntil) say(''); if (el.say.textContent?.startsWith('Hold')) sayUntil = 1 }
   ses.step({ gas, wheel, turn: turn * h })
   if (over === 'over' && ses.v) ses.cabOnly = false
   events()

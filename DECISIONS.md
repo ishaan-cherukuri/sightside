@@ -11,6 +11,7 @@
 ## Found by testing (2026-12-31)
 
 - **Left/right commands made beginners jackknife.** A simulated player who did exactly what the coach said, half a second late, failed most jobs. Replaced with a mark on the wheel rim, judged 0.45 s ahead, plus a slower pace while the guide is on. That player now parks 12 tested jobs. It is a unit test.
+- **Nothing interrupts the coach.** The radio line, the pull-up message and the cone message used to hide "go forward" at the worst moment, and "One row over" became a trap. They now give way while the guide is on. `scripts/coached.mjs` plays six guided jobs by reading only the words on screen.
 - **In reverse, the steer keys move the bottom of the wheel.** "Bottom of the wheel right" and the right arrow used to disagree. Forward steering is normal. There is a setting to turn it off.
 - **The on-screen wheel turns 120 degrees each way, not 270.** Past a half turn the bottom grip appears on the wrong side.
 - **No wheel mark on the parallel job.** The tractor has to line up too, and the mark can't teach that.

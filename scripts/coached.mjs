@@ -6,6 +6,7 @@ await Promise.all(['over-one', 'the-corner', 'folded', 'site-4', 'empty-ramp', '
   const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage(), t = Date.now(); let down = new Set(), last = ''
   const hold = async want => { for (const k of down) if (!want.has(k)) await p.keyboard.up(k); for (const k of want) if (!down.has(k)) await p.keyboard.down(k); down = want }
   await p.goto(`${base}/?job=${job}`); await p.waitForFunction(() => window.__s)
+  await p.evaluate(() => { let l = performance.now(); window.__gap = 0; const f = n => { window.__gap = Math.max(window.__gap, n - l); l = n; requestAnimationFrame(f) }; requestAnimationFrame(f) })
   let done = false, shot = false
   while (!done && Date.now() - t < (job === "range-alley" ? 75000 : 50000)) {
     const m = await p.evaluate(() => ({ s: document.querySelector('.say').textContent, d: !!window.__s.ses?.done })); done = m.d
@@ -18,6 +19,6 @@ await Promise.all(['over-one', 'the-corner', 'folded', 'site-4', 'empty-ramp', '
     if (!shot && Date.now() - t > 14000) { shot = true; if (job === 'the-corner' || job === 'site-4') await p.screenshot({ path: `shots/mid-${job}.png` }) }
   }
   await hold(new Set()); if (!done) bad++
-  console.log(done ? 'ok  ' : 'FAIL', job, `${((Date.now() - t) / 1000).toFixed(0)} s`, await p.evaluate(() => { const s = window.__s.ses; return s ? `touches ${s.touches}, pull-ups ${s.pulls}` : '' }))
+  console.log(done ? 'ok  ' : 'FAIL', job, `${((Date.now() - t) / 1000).toFixed(0)} s`, await p.evaluate(() => { const s = window.__s.ses; return s ? `touches ${s.touches}, pull-ups ${s.pulls}, longest frame ${Math.round(window.__gap)} ms` : '' }))
 }))
 await b.close(); process.exit(bad ? 1 : 0)

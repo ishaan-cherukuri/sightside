@@ -74,7 +74,7 @@ export class Session {
     this.time += dt; this.cool -= dt
     this.moveHazards(dt)
     const want = inp.wheel !== null ? inp.wheel * r.maxSteer : inp.turn ? Math.sign(inp.turn) * r.maxSteer : this.p.d
-    const rate = inp.wheel !== null ? 2.4 : Math.abs(inp.turn)
+    const rate = inp.wheel !== null ? 2.4 : Math.abs(inp.turn) * 1.4
     const d = inp.wheel === null && !inp.turn ? this.p.d : turnWheel(this.p.d, want, r.maxSteer, dt * rate)
     const turned = Math.sign(d - this.p.d)
     if (turned && turned !== this.lastTurn && Math.abs(d) > 0.05) { this.swaps++; this.lastTurn = turned }
