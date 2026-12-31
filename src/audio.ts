@@ -23,6 +23,8 @@ export function wake() {
   volumes()
   timer = window.setInterval(music, 90); void timer
 }
+/** For the browser test: the final output, ready to measure. */
+export const tap = () => { const a = ac!.createAnalyser(); a.fftSize = 32768; out.connect(a); return a }
 export function volumes() { if (!ac) return; mus.gain.setTargetAtTime(quiet ? 0 : save.settings.music * 0.42, ac.currentTime, 0.2); fx.gain.setTargetAtTime(quiet ? 0 : save.settings.sfx, ac.currentTime, 0.05) }
 export function hush(on: boolean) { quiet = on; volumes() }
 export function place(a: AreaId) { song = SONG[a]; step = 0 }

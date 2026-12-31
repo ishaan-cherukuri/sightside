@@ -10,7 +10,7 @@ export interface Rect { x: number; y: number; w: number; h: number }
 const PITCH = 1.17
 const SKY: Record<string, { sky: number; hemi: number; ground: number; sun: number; si: number; hi: number }> = {
   day: { sky: 0xa9cdd3, hemi: 0xdff0f0, ground: 0x8a8f74, sun: 0xfff1d2, si: 2.5, hi: 1.7 },
-  dusk: { sky: 0xd79a72, hemi: 0xb7a3b8, ground: 0x5a5548, sun: 0xffa45e, si: 2, hi: 1.25 },
+  dusk: { sky: 0xd79a72, hemi: 0xb7a3b8, ground: 0x5a5548, sun: 0xffc596, si: 1.8, hi: 1.25 },
   night: { sky: 0x1b2d3b, hemi: 0x6d8ba0, ground: 0x25302f, sun: 0xa9c4e6, si: 1, hi: 1.75 },
 }
 const rng = (seed: number) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647)

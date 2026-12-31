@@ -28,7 +28,7 @@ try { world = new World(canvas) } catch {
 type Mode = 'title' | 'own' | 'play' | 'demo'
 let mode: Mode = 'title', level: Level = LEVELS[2], ses: Session | null = null, paused = false
 let film: { f: Pose[]; at: number; rig: Rig; play: boolean; back: () => void; own: boolean } | null = null
-let aim = 0, hint: Hint = 'back', hintAt = 0, moved = false, sayUntil = 0, path = false, over: 'over' | 'cab' = 'over', horn = 0, lastP: Pose | null = null
+let offered = false, aim = 0, hint: Hint = 'back', hintAt = 0, moved = false, sayUntil = 0, path = false, over: 'over' | 'cab' = 'over', horn = 0, lastP: Pose | null = null
 let ownNow: Own = save.own ?? OWN_DEFAULT
 
 // ---------- driving controls
@@ -175,14 +175,16 @@ function measure() {
   // Room for two lines of talk, so it never sits on the truck.
   const talk = (mode === 'demo' ? 2.6 : (level.spotter ? 2.8 : 0) + (portrait() ? 5.6 : 4.3)) * 17 * set.text
   if (portrait()) { const t = $('.tools', hud).getBoundingClientRect().bottom + 12 + talk, b = (mode === 'demo' ? $('.player') : $('.gauge', hud)).getBoundingClientRect().top - 8; free = { x: 8, y: t, w: W - 16, h: Math.max(120, b - t) } }
-  else { const x = mir[0]!.w + 34, t = $('.tools', hud).getBoundingClientRect().bottom + 10 + talk, b = (mode === 'demo' ? $('.player') : $('.gauge', hud)).getBoundingClientRect().top - 8; free = { x, y: t, w: W - 2 * x, h: Math.max(100, b - t) } }
+  else {
+    const x = Math.max(mir[0]!.w + 34, mode === 'play' ? el.wheel.getBoundingClientRect().right + 8 : 0), x1 = Math.min(W - mir[1]!.w - 34, mode === 'play' ? $('.pedals').getBoundingClientRect().left - 8 : W), t = $('.tools', hud).getBoundingClientRect().bottom + 10 + talk, b = (mode === 'demo' ? $('.player') : $('.gauge', hud)).getBoundingClientRect().top - 8; free = { x, y: t, w: x1 - x, h: Math.max(100, b - t) }
+  }
 }
 addEventListener('resize', resize)
 
 // ---------- running a job
 const unit = (m: number) => (set.metric ? `${m.toFixed(1)} m` : `${(m * 3.281).toFixed(m < 6 ? 1 : 0)} ft`)
 function start(l: Level) {
-  level = l; ses = new Session(l); mode = 'play'; paused = false; film = null; moved = false; horn = 0; hint = 'back'; gear = -1
+  level = l; ses = new Session(l); mode = 'play'; paused = false; film = null; moved = false; horn = 0; hint = 'back'; gear = -1; offered = false
   over = l.view; path = guided(l); pace(); letGo()
   document.querySelectorAll('dialog').forEach(d => d.remove()); screen_.innerHTML = ''; hud.hidden = false; hud.inert = false
   world.zoom = 1; world.calm = set.calm; world.load(l, portrait()); world.view = over; world.showPath(path)
@@ -210,6 +212,7 @@ function coach() {
   if (ses.lined.in && ses.lined.angle < ((level.tol ?? 5) * Math.PI) / 180) { say('That\'s in. <b>Let go</b> to set the brake.'); return }
   if (sayUntil && performance.now() < sayUntil) return
   if (!moved) { if (sayUntil) say(`<b>Try this:</b> ${esc(level.tip)}`); sayUntil = 0; return }
+  if (!path && !offered && !level.custom && (ses.touches > 1 || ses.pulls > level.pulls)) { offered = true; say('Rough one? <b>Guide</b> shows the path and where to hold the wheel. <b>Show me</b> drives it once.', false, 8); return }
   if (path && level.whole) { say(moved && ses.time < 25 ? 'The whole rig has to fit, so there is no wheel mark here. <b>Show me</b> drives it once.' : ''); return }
   if (path) {
     const e = aim - ses.p.d, way = e > 0 ? 'right' : 'left'
@@ -476,4 +479,4 @@ async function boot() {
 }
 void boot()
 // Test hook: lets the browser tests read state and drive.
-Object.assign(window, { __s: { get ses() { return ses }, get mode() { return mode }, start: (id: string) => start(byId(id)), auto: () => autoDrive(ses!, 400, 0), LEVELS, world, get slow() { return world.renderer.info } } })
+Object.assign(window, { __s: { get ses() { return ses }, get mode() { return mode }, start: (id: string) => start(byId(id)), auto: () => autoDrive(ses!, 400, 0), audio, LEVELS, world, get slow() { return world.renderer.info } } })
