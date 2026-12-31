@@ -106,6 +106,7 @@ input[type=text] { width: 100%; background: var(--paper); color: var(--ink); bor
 #wheel { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); width: 162px; height: 162px; touch-action: none; cursor: grab; border-radius: 50%; }
 #wheel:active { cursor: grabbing; }
 #wheel svg { width: 100%; height: 100%; display: block; }
+#wheel .mark { position: absolute; inset: 0; transition: transform .12s linear; pointer-events: none; }
 .pedals { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 10px; align-items: flex-end; }
 .pedals button { width: 104px; height: 132px; border-radius: 12px; font-size: 1.12rem; background: var(--yellow); color: var(--ink); touch-action: none; display: grid; place-content: center; gap: 4px; justify-items: center; }
 .pedals button.f { height: 104px; width: 92px; background: var(--paper); }

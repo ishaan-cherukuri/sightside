@@ -157,11 +157,27 @@ export class Session {
     })
   }
   /** What a spotter would signal. Directions are where the trailer's tail should swing, from the driver's seat. */
+  /** Where the front wheels should point, judged a moment ahead so a late reaction still lands. */
+  mark(gear: number): number {
+    if (gear > 0) return towardOut(this)
+    const p = this.v < 0 ? move(this.rig, this.p, this.v, 0.45) : this.p
+    return backingSteer(this.rig, p, plan(this.level).ref, Math.max(0, this.refS - 6), this.refS < 0 ? Infinity : 18).d
+  }
+  /** Past saving in reverse. Stays true until there is room to try again. */
+  retry(): boolean {
+    const g = this.guide(), len = this.rig.len
+    if (this.stuckFold || (g.off > 1.2 && g.left < len * 1.5) || (g.left < 0.3 && !this.lined.in)) this.again = true
+    else if (this.again && Math.abs(this.fold) < 0.2 && g.left > len * 2 + 2 && g.off < 1.5) this.again = false
+    return this.again
+  }
+  private again = false
+  private wayOut?: Pt[]
+  /** The planned way in, reversed: a line to pull forward along. */
+  get way(): Pt[] { return (this.wayOut ??= plan(this.level).demo.filter((_, i) => i % 12 === 0).map((p): Pt => [p.x, p.y]).reverse()) }
   hint(): Hint {
-    const g = this.guide()
-    if (this.stuckFold || (g.off > 1.6 && g.left < this.rig.len) || (g.left < 0.6 && !this.lined.in)) return 'stop'
-    if (this.lined.in && g.left < 0.8) return 'back'
-    const e = g.d - this.p.d
+    if (this.retry()) return 'stop'
+    if (this.lined.in && this.guide().left < 0.8) return 'back'
+    const e = this.mark(-1) - this.p.d
     return e > 0.17 ? 'right' : e < -0.17 ? 'left' : 'back'
   }
   guide() {
@@ -185,9 +201,13 @@ export class Session {
   }
 }
 
+/** Steering that drives forward along the way out of the spot. */
+function towardOut(s: Session): number {
+  const r = s.rig, q = along(s.way, [s.p.x, s.p.y], 5, 0, Infinity), a = wrap(Math.atan2(q.pt[1] - s.p.y, q.pt[0] - s.p.x) - s.p.h)
+  return clamp(Math.atan((2 * r.wb * Math.sin(a)) / 5), -r.maxSteer, r.maxSteer)
+}
 /** Drives a job by itself: follows the planned trailer path and pulls forward along the way out when in trouble. */
 export function autoDrive(s: Session, limit = 400, wobble = 0): boolean {
-  const way = plan(s.level).demo.filter((_, i) => i % 12 === 0).map((p): Pt => [p.x, p.y]).reverse()
   let fwd = 0, bumps = 0
   if (s.level.whole) {
     // The tractor has to finish straight too, so follow the planned steering by distance.
@@ -201,9 +221,8 @@ export function autoDrive(s: Session, limit = 400, wobble = 0): boolean {
     if (s.lined.in && s.lined.angle < 0.06 && g.left < 0.9) { s.step({ gas: 0, wheel: s.p.d / r.maxSteer, turn: 0 }); continue }
     if (s.touches > bumps || s.stuckFold || (g.off > 1.2 && g.left < r.len * 1.5) || g.left < 0.05) { bumps = s.touches; fwd = Math.max(fwd, r.len * 2 + 4) }
     if (fwd > 0) {
-      const q = along(way, [s.p.x, s.p.y], 5, 0, Infinity)
-      const a = wrap(Math.atan2(q.pt[1] - s.p.y, q.pt[0] - s.p.x) - s.p.h)
-      s.step({ gas: 1, wheel: clamp(Math.atan((2 * r.wb * Math.sin(a)) / 5) / r.maxSteer, -1, 1), turn: 0 })
+      const q = along(s.way, [s.p.x, s.p.y], 5, 0, Infinity)
+      s.step({ gas: 1, wheel: towardOut(s) / r.maxSteer, turn: 0 })
       fwd -= Math.abs(s.v) * STEP
       if (q.s > q.end - 0.5) fwd = 0
       continue

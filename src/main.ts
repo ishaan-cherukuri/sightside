@@ -17,7 +17,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)
 const canvas = $<HTMLCanvasElement>('#view'), hud = $('#hud'), screen_ = $('#screen'), live = $('#live')
 const ISSUES = 'https://github.com/ishaan-cherukuri/sightside/issues/new?title=What%27s%20still%20annoying%20about%20this%3F'
 const set = save.settings
-const TURNS = 270 // degrees of on-screen wheel from centre to lock
+const TURNS = 120 // degrees of on-screen wheel from centre to lock: under a half turn, so the bottom grip never shows up on the wrong side
 
 let world: World
 try { world = new World(canvas) } catch {
@@ -28,12 +28,15 @@ try { world = new World(canvas) } catch {
 type Mode = 'title' | 'own' | 'play' | 'demo'
 let mode: Mode = 'title', level: Level = LEVELS[2], ses: Session | null = null, paused = false
 let film: { f: Pose[]; at: number; rig: Rig; play: boolean; back: () => void; own: boolean } | null = null
-let hint: Hint = 'back', hintAt = 0, moved = false, sayUntil = 0, path = false, over: 'over' | 'cab' = 'over', horn = 0, lastP: Pose | null = null
+let aim = 0, hint: Hint = 'back', hintAt = 0, moved = false, sayUntil = 0, path = false, over: 'over' | 'cab' = 'over', horn = 0, lastP: Pose | null = null
 let ownNow: Own = save.own ?? OWN_DEFAULT
 
 // ---------- driving controls
 const held = new Set<Action>(), pedal = { r: false, f: false }
 let drag: { id: number; last: number; deg: number } | null = null, padWheel: number | null = null, padGas = 0
+/** Backing up, keys and stick move the bottom of the wheel, so right sends the tail right. Forward, they steer as usual. */
+let gear = -1
+const flip = () => (set.hand && gear < 0 ? -1 : 1)
 const semi = () => rigOf(level).truck === 'semi'
 const wheelSvg = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="rgb(20 32 31 / .55)" stroke="#14201F" stroke-width="13"/><circle cx="50" cy="50" r="42" fill="none" stroke="#3a4b49" stroke-width="7"/><path d="M50 50V88M50 50L15 38M50 50l35-12" stroke="#14201F" stroke-width="9"/><circle cx="50" cy="50" r="13" fill="#0E3B35" stroke="#14201F" stroke-width="3"/><path d="M36.500 89.800A42 42 0 0 0 63.500 89.800" fill="none" stroke="#FFC72C" stroke-width="11" stroke-linecap="round"/></svg>`
 const arrow = (d: number) => `<svg viewBox="0 0 30 30" aria-hidden="true"><path transform="rotate(${d} 15 15)" d="M15 4l10 11h-6v11h-8V15H5z" fill="currentColor"/></svg>`
@@ -42,14 +45,14 @@ hud.innerHTML = `
 <div class="mirror l"><span>Driver side</span></div><div class="mirror r"><span>Passenger side</span></div>
 <div class="mid"><div class="tools">
 <button data-a="pause">Pause<kbd></kbd></button><button data-a="view"></button><button data-a="look">Get out and look<kbd></kbd></button>
-<button data-a="path" aria-pressed="false">Path<kbd></kbd></button><button data-a="demo">Show me<kbd></kbd></button><button data-a="slide">Slide tandems<kbd></kbd></button></div>
+<button data-a="path" aria-pressed="false">Guide<kbd></kbd></button><button data-a="demo">Show me<kbd></kbd></button><button data-a="slide">Slide tandems<kbd></kbd></button></div>
 <div class="hand" hidden></div><div class="say"></div></div>
-<div id="wheel" role="slider" tabindex="0" aria-label="Steering wheel" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">${wheelSvg}</div>
+<div id="wheel" role="slider" tabindex="0" aria-label="Steering wheel" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">${wheelSvg}<svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 79L42 63H58Z" fill="#F3F1E7" stroke="#14201F" stroke-width="3" stroke-linejoin="round"/></svg></div>
 <div class="gauge"><svg viewBox="0 0 92 74" role="img" aria-label="Fold gauge"><g class="zone"></g><g class="tr"><rect x="-6" y="3" width="12" height="42" rx="2" fill="#F3F1E7"/></g><rect x="39" y="4" width="14" height="22" rx="4" fill="#F0602A"/><circle cx="46" cy="27" r="3.500" fill="#FFC72C"/></svg>
 <dl><dt>Fold</dt><dd class="f"></dd><dt>Touches</dt><dd class="t"></dd><dt>Pull-ups</dt><dd class="p"></dd></dl></div>
 <div class="pedals"><button class="r" data-p="r">${arrow(180)}Reverse</button><button class="f" data-p="f">${arrow(0)}Forward</button></div>
 <div class="player"><input type="range" class="scrub" min="0" max="1000" value="0" aria-label="Position in the replay"><div class="rowb"><button data-f="play">Pause</button><button data-f="view"></button><button data-f="done" class="go">My turn</button></div></div>`
-const el = { say: $('.say', hud), hand: $('.hand', hud), wheel: $('#wheel'), wsvg: $('#wheel svg'), tr: hud.querySelector('.tr') as SVGGElement, zone: hud.querySelector('.zone') as SVGGElement, f: $('.gauge .f'), t: $('.gauge .t'), p: $('.gauge .p'), scrub: $<HTMLInputElement>('.scrub'), L: $('.mirror.l'), R: $('.mirror.r') }
+const el = { say: $('.say', hud), hand: $('.hand', hud), wheel: $('#wheel'), wsvg: $('#wheel svg'), mark: $('#wheel .mark'), tr: hud.querySelector('.tr') as SVGGElement, zone: hud.querySelector('.zone') as SVGGElement, f: $('.gauge .f'), t: $('.gauge .t'), p: $('.gauge .p'), scrub: $<HTMLInputElement>('.scrub'), L: $('.mirror.l'), R: $('.mirror.r') }
 
 function say(html: string, warn = false, secs = 0) {
   if (el.say.innerHTML !== html) { el.say.innerHTML = html; if (html) live.textContent = el.say.textContent }
@@ -60,7 +63,7 @@ const act: Record<Action, (down: boolean) => void> = {
   left: () => {}, right: () => {}, reverse: () => {}, forward: () => {},
   view: d => { if (d) toggleView() },
   look: d => { if (d) look() },
-  path: d => { if (d && mode === 'play') { path = !path; world.showPath(path); tools() } },
+  path: d => { if (d && mode === 'play') { path = !path; world.showPath(path); pace(); tools() } },
   demo: d => { if (d && mode === 'play') showMe() },
   slide: d => { if (d && ses?.slideTandems()) { audio.sfx('slide'); say(ses.tandemFwd ? 'Axles <b>forward</b>. Turns shorter, tail swings wider.' : 'Axles <b>back</b>. Slower to turn, steadier.', false, 5); tools() } else if (d && ses?.level.tandem && mode === 'play') say('Stop first, then slide the axles.', false, 3) },
   restart: d => { if (d && mode === 'play') start(level) },
@@ -140,7 +143,7 @@ function gamepad() {
   const g = navigator.getGamepads?.().find(q => q); padWheel = null; padGas = 0
   if (!g) return
   const b = g.buttons.map(q => q.pressed), hit = (i: number) => b[i] && !padHeld[i]
-  if (Math.abs(g.axes[0]) > 0.08) padWheel = -Math.sign(g.axes[0]) * ((Math.abs(g.axes[0]) - 0.08) / 0.92) ** 1.4 * (set.hand ? -1 : 1)
+  if (Math.abs(g.axes[0]) > 0.08) padWheel = -Math.sign(g.axes[0]) * ((Math.abs(g.axes[0]) - 0.08) / 0.92) ** 1.4 * flip()
   padGas = (g.buttons[7]?.value ?? 0) - (g.buttons[6]?.value ?? 0); if (Math.abs(padGas) < 0.05) padGas = 0
   const menu = $('dialog[open]') ?? (mode === 'title' || mode === 'own' ? screen_ : null)
   if (menu) {
@@ -179,8 +182,8 @@ addEventListener('resize', resize)
 // ---------- running a job
 const unit = (m: number) => (set.metric ? `${m.toFixed(1)} m` : `${(m * 3.281).toFixed(m < 6 ? 1 : 0)} ft`)
 function start(l: Level) {
-  level = l; ses = new Session(l, set.slow ? 0.55 : 1); mode = 'play'; paused = false; film = null; moved = false; horn = 0; hint = 'back'
-  over = l.view; path = l.area === 'drivein' && l.view === 'over'; letGo()
+  level = l; ses = new Session(l); mode = 'play'; paused = false; film = null; moved = false; horn = 0; hint = 'back'; gear = -1
+  over = l.view; path = guided(l); pace(); letGo()
   document.querySelectorAll('dialog').forEach(d => d.remove()); screen_.innerHTML = ''; hud.hidden = false; hud.inert = false
   world.zoom = 1; world.calm = set.calm; world.load(l, portrait()); world.view = over; world.showPath(path)
   lastP = ses.p; world.pose(ses.p, ses.rig, 0)
@@ -190,6 +193,9 @@ function start(l: Level) {
   history.replaceState(null, '', l.custom ? `?spot=${encodeOwn(ownNow)}` : `?job=${l.id}`)
   el.wheel.focus({ preventScroll: true })
 }
+/** The guide (path, wheel mark, slower pace) starts on while someone is learning a rig: the Starlite and the first job in each area. */
+const guided = (l: Level) => l.view === 'over' && !save.stamps[l.id] && (l.area === 'drivein' || l.id === 'range-alley' || LEVELS.find(q => q.area === l.area) === l)
+function pace() { if (ses) ses.speed = (set.slow ? 0.6 : 1) * (path ? 0.65 : 1) }
 const startLine = () => matchMedia('(hover: none)').matches ? 'Hold <b>Reverse</b> and roll back between the cones.' : `Hold <b>${keyName(set.keys.reverse[set.keys.reverse.length - 1])}</b> or the Reverse pedal, and roll back between the cones.`
 function zone() {
   const m = (noReturn(ses!.rig) * 180) / Math.PI, x = (ses!.rig.maxFold * 180) / Math.PI + 12
@@ -199,21 +205,23 @@ function zone() {
 const HAND: Record<Hint, [string, number]> = { left: ['Tail to the left', -90], right: ['Tail to the right', 90], back: ['Straight back', 180], stop: ['Stop. Pull forward', 0] }
 function coach() {
   if (!ses || ses.done) return
-  const early = level.area === 'drivein' && LEVELS.indexOf(level) < 3
   if (ses.stuckFold) { say('Folded past the mark. Steering can\'t open it in reverse. <b>Go forward</b> to straighten out.', true); return }
   if (el.say.classList.contains('warn') && !sayUntil) say('')
   if (ses.lined.in && ses.lined.angle < ((level.tol ?? 5) * Math.PI) / 180) { say('That\'s in. <b>Let go</b> to set the brake.'); return }
   if (sayUntil && performance.now() < sayUntil) return
   if (!moved) { if (sayUntil) say(`<b>Try this:</b> ${esc(level.tip)}`); sayUntil = 0; return }
-  if (early) {
-    say(hint === 'left' ? 'The tail needs to go left. Bottom of the wheel <b>left</b>.' : hint === 'right' ? 'The tail needs to go right. Bottom of the wheel <b>right</b>.' : hint === 'stop' ? 'Getting away from you. <b>Go forward</b>, line up, and try again. No penalty.' : Math.abs(ses.p.d) > 0.12 ? 'Good. Hold that.' : 'Good. Straight back.')
+  if (path) {
+    const e = aim - ses.p.d, way = e > 0 ? 'right' : 'left'
+    if (hint === 'stop') say(gear > 0 ? 'Keep going forward. Steer to the white mark.' : 'Getting away from you. <b>Go forward</b> and try again. No penalty.')
+    else if (gear > 0) say('Enough room. <b>Reverse</b> again.')
+    else say(Math.abs(e) > 0.09 ? `Bottom of the wheel <b>${way}</b>, to the white mark.` : Math.abs(ses.p.d) > 0.12 ? 'Good. Hold it there.' : 'Good. Straight back.')
   } else if (sayUntil || el.say.textContent?.startsWith('That\'s in')) say('')
 }
 function events() {
   if (!ses) return
   for (const e of ses.events.splice(0)) {
     if (e.k === 'bump') { audio.sfx('bump'); world.bump(0.75); const n: Record<string, string> = { tree: 'a tree', camper: 'the camper', car: 'a parked car', pickup: 'a parked truck', van: 'the next trailer', wall: 'the wall', dock: 'the dock', table: 'the picnic table', fire: 'the fire ring', booth: 'the booth', pier: 'the dock', rock: 'the rock', fence: 'the fence', post: 'the post', speaker: 'a speaker post', crate: 'the crate' }; say(`Touched ${n[e.what ?? ''] ?? 'something'}. Pull forward and give it more room.`, true, 4) }
-    if (e.k === 'cone') { audio.sfx('cone'); world.bump(0.3); ses.coneDown.forEach((d, i) => d && world.knock(i, ses!.p)); say('Clipped a cone.', true, 2.5) }
+    if (e.k === 'cone') { audio.sfx('cone'); world.bump(0.3); ses.coneDown.forEach((d, i) => d && world.knock(i, ses!.p)); say('Clipped a cone.', true, 1.2) }
     if (e.k === 'line') { audio.sfx('line'); say('Over the line. On a test that counts as an encroachment.', true, 3.5) }
     if (e.k === 'fold') { audio.sfx('fold'); world.bump(0.55); say('That\'s as far as it bends. <b>Go forward</b>.', true, 3) }
     if (e.k === 'wait') { audio.sfx('horn'); say('Someone\'s behind you. Hold there until they pass.', true, 3) }
@@ -224,11 +232,13 @@ function events() {
 }
 const HONKS = ['[horn behind you] They can wait.', '[horn] Not your problem. Watch the mirrors.', '[horn, longer] Every one of them has been you.']
 function tick() {
-  if (!ses || paused || ses.done) return
-  const h = set.hand ? -1 : 1, turn = (held.has('left') ? 1 : 0) - (held.has('right') ? 1 : 0)
+  if (!ses || paused) return
+  if (ses.done) return events()
+  const turn = (held.has('left') ? 1 : 0) - (held.has('right') ? 1 : 0)
   let gas = (held.has('forward') || pedal.f ? 1 : 0) - (held.has('reverse') || pedal.r ? 1 : 0) || padGas
   if (world.view === 'look') { if (gas) { world.view = over; audio.sfx('door'); tools() } gas = 0 }
-  const wheel = drag ? -drag.deg / TURNS : padWheel ?? (set.center && !turn ? 0 : null)
+  if (gas) gear = Math.sign(gas)
+  const h = flip(), wheel = drag ? -drag.deg / TURNS : padWheel ?? (set.center && !turn ? 0 : null)
   if (gas && !moved) { moved = true; if (!sayUntil) say(''); if (el.say.textContent?.startsWith('Hold')) sayUntil = 1 }
   ses.step({ gas, wheel, turn: turn * h })
   if (over === 'over' && ses.v) ses.cabOnly = false
@@ -239,12 +249,13 @@ function frameHud(now: number) {
   if (!p || !r) return
   el.wsvg.style.transform = `rotate(${drag ? drag.deg : (-p.d / r.maxSteer) * TURNS}deg)`
   el.wheel.setAttribute('aria-valuenow', String(Math.round((-p.d / r.maxSteer) * 100)))
-  if (!ses || film) return
+  if (!ses || film) { el.mark.style.opacity = '0'; return }
   el.tr.setAttribute('transform', `translate(46 27) rotate(${(ses.fold * 180) / Math.PI})`)
   const put = (q: HTMLElement, s: string) => { if (q.textContent !== s) q.textContent = s }
   put(el.f, `${Math.round((Math.abs(ses.fold) * 180) / Math.PI)}°`); put(el.t, String(ses.touches)); put(el.p, `${ses.pulls}/${level.pulls}`)
-  if (now - hintAt > 280) {
-    hintAt = now; hint = ses.hint()
+  if (now - hintAt > 100) {
+    hintAt = now; hint = ses.hint(); aim = ses.mark(hint === 'stop' ? 1 : gear)
+    el.mark.style.transform = `rotate(${(-aim / ses.rig.maxSteer) * TURNS}deg)`; el.mark.style.opacity = path && !ses.done ? '1' : '0'
     if (level.spotter && moved && !ses.done) { const [t, a] = HAND[hint]; el.hand.hidden = false; el.hand.classList.toggle('stop', hint === 'stop'); const s = `${arrow(a)}Dee: ${t}`; if (el.hand.dataset.k !== hint) { el.hand.dataset.k = hint; el.hand.innerHTML = s } } else el.hand.hidden = true
     coach()
     if (level.honk && moved && !ses.done && ses.time > 12 + horn * 17 && horn < 3) { audio.sfx('horn'); if (set.captions) say(HONKS[horn], false, 4); horn++ }
@@ -328,7 +339,7 @@ function settings(done: () => void = () => {}) {
 <label class="field"><span>Music <output>${pct(set.music)}</output></span><input type="range" min="0" max="1" step=".05" value="${set.music}" data-r="music"></label>
 <label class="field"><span>Truck and other sounds <output>${pct(set.sfx)}</output></span><input type="range" min="0" max="1" step=".05" value="${set.sfx}" data-r="sfx"></label>
 <label class="field"><span>Text size <output>${pct(set.text)}</output></span><input type="range" min="1" max="1.5" step=".1" value="${set.text}" data-r="text"></label>
-<div>${chk('slow', 'Slower driving')}${chk('center', 'Wheel returns to center when released')}${chk('hand', 'Steer keys move the bottom of the wheel')}${chk('calm', 'Reduce motion')}${chk('captions', 'Captions for sounds')}${chk('metric', 'Use meters')}</div>
+<div>${chk('slow', 'Slower driving')}${chk('center', 'Wheel returns to center when released')}${chk('hand', 'In reverse, steer keys move the bottom of the wheel')}${chk('calm', 'Reduce motion')}${chk('captions', 'Captions for sounds')}${chk('metric', 'Use meters')}</div>
 <h3>Keys</h3><div class="keys">${ACTIONS.map(([a, n]) => `<span>${n}</span><button data-k="${a}" aria-label="Change key for ${n}">${set.keys[a].map(keyName).join(' or ') || 'None'}</button>`).join('')}</div>
 <p class="small">A game controller works too: left stick steers, triggers drive.</p>
 <div class="rowb"><button class="go" data-x="ok">Done</button><button data-x="reset">Reset keys</button></div>`, () => { finish() })
@@ -341,7 +352,7 @@ function settings(done: () => void = () => {}) {
 }
 function apply() {
   document.documentElement.style.setProperty('--text', String(set.text)); document.documentElement.classList.toggle('calm', set.calm)
-  world.calm = set.calm; audio.volumes(); if (ses) ses.speed = set.slow ? 0.55 : 1
+  world.calm = set.calm; audio.volumes(); pace()
   requestAnimationFrame(measure)
 }
 function sheet(cls: string, html: string) {

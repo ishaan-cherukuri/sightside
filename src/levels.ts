@@ -38,7 +38,7 @@ export const LEVELS: Level[] = [
   // ---------- The Starlite
   { id: 'straight-back', area: 'drivein', name: 'Straight back', rig: 'utility', view: 'over', pulls: 2, looks: 9,
     say: 'Nobody around but the crickets. Put it between the cones.',
-    tip: 'Hold reverse. When the trailer drifts, move the bottom of the wheel the way you want its tail to go.',
+    tip: 'Hold reverse. When the trailer drifts, move the bottom of the wheel the way you want its tail to go. The white mark shows how far.',
     spot: spot(0, 0, 90, 3.4, 5.2), out: [[0, 14], [-1.2, 22]], solids: [],
     cones: [...row([-1.9, -2.6], [-1.9, 8], 5), ...row([1.9, -2.6], [1.9, 8], 5)], lines: [] },
   { id: 'over-one', area: 'drivein', name: 'One row over', rig: 'utility', view: 'over', pulls: 2, looks: 9,
@@ -50,7 +50,7 @@ export const LEVELS: Level[] = [
   { id: 'the-corner', area: 'drivein', name: 'Around the corner', rig: 'utility', view: 'over', pulls: 2, looks: 9,
     say: 'Ninety degrees, on your side of the truck. You can see it out your window. That is the good side: the sight side.',
     tip: 'Start the bend early. If it folds too far, stop and pull forward. Pulling forward is not failing.',
-    spot: spot(0, 0, 90, 3.4, 5), out: [[0, 9.6], [-5, 11.5], [-18, 11]],
+    spot: spot(0, 0, 90, 3.4, 5), out: [[0, 8], [-2, 14], [-8, 17], [-21, 17]],
     solids: [box('fence', -7.2, -1, 0, 0.3, 9), box('fence', 7.2, -1, 0, 0.3, 9)],
     cones: [[-1.9, -2.6], [1.9, -2.6], [-1.9, 2.8], [1.9, 2.8]], lines: [] },
   { id: 'folded', area: 'drivein', name: 'Already folded', rig: 'utility', view: 'over', pulls: 3, looks: 9,

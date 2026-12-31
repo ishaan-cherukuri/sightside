@@ -116,3 +116,16 @@ describe('your own spot', () => {
   })
   test('the default spot is clean', () => expect(ownTight(ownLevel(OWN_DEFAULT))).toBe(false))
 })
+
+describe('a beginner who only follows the wheel mark, half a second late, with keys', () => {
+  for (const id of ['straight-back', 'over-one', 'the-corner', 'folded', 'site-4', 'empty-ramp', 'range-straight', 'range-alley', 'door-3'])
+    test(`parks ${id}`, () => {
+      const s = new Session(LEVELS.find(l => l.id === id)!, 0.65), q: [boolean, number][] = []
+      for (let i = 0; i < 100 * 60 && !s.done; i++) {
+        if (i % 6 === 0) { const f = s.retry(); q.push([f, s.mark(f ? 1 : -1)]) }
+        const [f, m] = q[Math.max(0, q.length - 6)], e = m - s.p.d
+        s.step({ gas: !f && s.lined.in && s.lined.angle < 0.08 ? 0 : f ? 1 : -1, wheel: null, turn: e > 0.07 ? 1 : e < -0.07 ? -1 : 0 })
+      }
+      expect(s.done).toBe(true); expect(s.pulls).toBeLessThanOrEqual(3)
+    })
+})
